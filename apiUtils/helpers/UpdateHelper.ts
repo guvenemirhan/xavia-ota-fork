@@ -1,4 +1,5 @@
 import mime from 'mime';
+import moment from 'moment';
 
 import { HashHelper } from './HashHelper';
 import { ZipHelper } from './ZipHelper';
@@ -77,9 +78,13 @@ export class UpdateHelper {
       const metadataBuffer = await ZipHelper.getFileFromZip(zip, 'metadata.json');
       const metadataJson = JSON.parse(metadataBuffer.toString('utf-8'));
 
+      const timestampSegment = updateBundlePath.split('/').pop() ?? '';
+      const parsed = moment.utc(timestampSegment, 'YYYYMMDDHHmmss', true);
+      const createdAt = parsed.isValid() ? parsed.toISOString() : new Date().toISOString();
+
       return {
         metadataJson,
-        createdAt: new Date().toISOString(),
+        createdAt,
         id: HashHelper.createHash(metadataBuffer, 'sha256', 'hex'),
       };
     } catch (error) {
