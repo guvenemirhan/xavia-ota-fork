@@ -3,6 +3,9 @@ import { NextApiRequest, NextApiResponse } from 'next';
 
 import { DatabaseFactory } from '../../apiUtils/database/DatabaseFactory';
 import { StorageFactory } from '../../apiUtils/storage/StorageFactory';
+import { getLogger } from '../../apiUtils/logger';
+
+const logger = getLogger('rollback');
 
 export default async function rollbackHandler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -45,7 +48,8 @@ export default async function rollbackHandler(req: NextApiRequest, res: NextApiR
 
     res.status(200).json({ success: true, newPath });
   } catch (error) {
-    console.error('Rollback error:', error);
-    res.status(500).json({ error: 'Rollback failed' });
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error('Rollback failed', { error: message, path, runtimeVersion });
+    res.status(500).json({ error: 'Rollback failed', details: message });
   }
 }

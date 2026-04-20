@@ -33,7 +33,7 @@ export class S3Storage implements StorageInterface {
   async copyFile(sourcePath: string, destinationPath: string): Promise<void> {
     const copyCommand = new CopyObjectCommand({
       Bucket: this.bucketName,
-      CopySource: sourcePath,
+      CopySource: encodeURI(`${this.bucketName}/${sourcePath}`),
       Key: destinationPath,
     });
     await this.client.send(copyCommand);
@@ -54,18 +54,21 @@ export class S3Storage implements StorageInterface {
 
   async fileExists(path: string): Promise<boolean> {
     try {
-      const files = await this.listDirectories(path);
-      if (files.length > 0) {
-        return true;
-      }
-    } catch {}
-    try {
       const headCommand = new HeadObjectCommand({
         Bucket: this.bucketName,
-        Key: path.split('/').shift(),
+        Key: path,
       });
       await this.client.send(headCommand);
       return true;
+    } catch {}
+    try {
+      const listCommand = new ListObjectsV2Command({
+        Bucket: this.bucketName,
+        Prefix: path.endsWith('/') ? path : `${path}/`,
+        MaxKeys: 1,
+      });
+      const response = await this.client.send(listCommand);
+      return (response.KeyCount ?? 0) > 0;
     } catch {
       return false;
     }

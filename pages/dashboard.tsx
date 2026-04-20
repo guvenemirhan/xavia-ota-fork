@@ -17,16 +17,18 @@ export default function Dashboard() {
       const response = await fetch('/api/tracking/all');
       const data = (await response.json()) as AllTrackingResponse;
 
-      setTotalDownloaded(data.trackings.reduce((acc, curr) => acc + curr.count, 0));
+      const trackings = data.trackings ?? [];
 
-      const iosData = data.trackings.filter((metric: TrackingMetrics) => metric.platform === 'ios');
-      const androidData = data.trackings.filter(
+      setTotalDownloaded(trackings.reduce((acc, curr) => acc + curr.count, 0));
+
+      const iosData = trackings.filter((metric: TrackingMetrics) => metric.platform === 'ios');
+      const androidData = trackings.filter(
         (metric: TrackingMetrics) => metric.platform === 'android'
       );
 
       setIosDownloads(iosData.reduce((acc, curr) => acc + curr.count, 0));
       setAndroidDownloads(androidData.reduce((acc, curr) => acc + curr.count, 0));
-      setTotalReleases(data.totalReleases);
+      setTotalReleases(data.totalReleases ?? 0);
     } catch (error) {
       console.error('Failed to fetch tracking data:', error);
     } finally {
